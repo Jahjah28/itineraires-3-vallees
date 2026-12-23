@@ -1,0 +1,29 @@
+name: État du réseau
+# Relève l'ouverture des pistes et des remontées sur le site officiel des 3 Vallées, en journée et en saison.
+# Le résultat va sur la branche « reseau », réduite à un seul commit pour ne pas gonfler l'historique.
+on:
+  schedule:
+    - cron: '7,37 6-16 * 12,1-4 *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['releve/**', '.github/workflows/etat-reseau.yml']
+permissions:
+  contents: write
+concurrency: etat-reseau
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Relever
+        run: python3 -I releve/reseau.py "$RUNNER_TEMP/reseau.json"
+      - name: Enregistrer sur la branche reseau
+        run: |
+          git checkout -q --orphan reseau-neuf
+          git rm -rfq --cached . && git clean -fdxq
+          cp "$RUNNER_TEMP/reseau.json" reseau.json
+          git add reseau.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "État du réseau"
+          git push -qf origin reseau-neuf:reseau
