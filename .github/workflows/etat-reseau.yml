@@ -19,6 +19,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Relever
         run: python3 -I releve/reseau.py "$RUNNER_TEMP/reseau.json"
+      - name: Garder le service de relevé éveillé
+        continue-on-error: true
+        run: curl -fsS -m 20 "https://ribeskuatblybpeuvqqm.supabase.co/functions/v1/releve?reveil=1"
       - name: Enregistrer sur la branche reseau
         run: |
           git checkout -q --orphan reseau-neuf
